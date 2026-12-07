@@ -790,15 +790,15 @@ What a contributor can rely on in this repo. ✅ in place · ⬜ to add.
 | Item | Status |
 |---|---|
 | CI: format, lint, typecheck, test on every push/PR (`ci.yml`) | ✅ |
-| `LICENSE` (Apache-2.0) and `"license"` field in `package.json` | ⬜ currently `UNLICENSED` |
-| `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | ⬜ |
-| Issue templates (bug, feature) and PR template | ⬜ |
-| `CODEOWNERS` for `.github/`, `packages/stellar`, `packages/matching`, `packages/trust` | ⬜ |
-| Merge guards: reject conflict markers and duplicate declarations | ⬜ |
-| CodeQL and Dependabot | ⬜ |
-| Husky + commitlint (Conventional Commits) | ⬜ |
-| `BACKLOG.md` (open) / `ISSUES.md` (done) split | ⬜ |
-| `docs/` index, ADRs, security notes | ⬜ |
+| `LICENSE` (Apache-2.0) and `"license"` field in `package.json` | ✅ root and every workspace package |
+| `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | ✅ |
+| Issue templates (bug, feature) and PR template | ✅ `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` |
+| `CODEOWNERS` for `.github/`, `packages/stellar`, `packages/matching`, `packages/trust` | ✅ owner handle is a placeholder until maintainers set it |
+| Merge guards: reject conflict markers and duplicate declarations | ✅ `merge-guard.yml` + `pnpm check:conflicts`; duplicate declarations fail `pnpm typecheck` in CI |
+| CodeQL and Dependabot | ✅ `codeql.yml`, `dependabot.yml` |
+| Husky + commitlint (Conventional Commits) | ✅ `commit-msg` hook, installed by `pnpm install` |
+| `BACKLOG.md` (open) / `ISSUES.md` (done) split | ✅ |
+| `docs/` index, ADRs, security notes | ✅ [`docs/README.md`](./docs/README.md) |
 
 ---
 
