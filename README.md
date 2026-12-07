@@ -256,18 +256,21 @@ finance-os-api/
 │   ├── trust/                     # (planned) Pure onboarding + badge rules engine (no I/O)
 │   ├── shared/                    # Zod schemas, enums, AppError, money/decimal utils, secret detection
 │   └── config/                    # Env loading + validation, network config, assets, mainnet guard
-├── docs/                          # (planned) docs index, ADRs, security notes, badge rules
+├── docs/                          # Docs index, ADRs, security notes, badge rules
 ├── .github/
-│   ├── workflows/ci.yml           # format:check, lint, typecheck, test on every push/PR
-│   └── …                          # (planned) templates, CODEOWNERS, CodeQL, merge guards — see §18
+│   ├── workflows/                 # ci (format, lint, typecheck, test), merge-guard, codeql
+│   └── ISSUE_TEMPLATE/ · pull_request_template.md · CODEOWNERS · dependabot.yml
 ├── docker-compose.yml             # Postgres 17 + Redis 7 for local dev
 ├── turbo.json · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.js · vitest.config.ts
+├── commitlint.config.js           # Conventional Commits rules
+├── .husky/commit-msg              # commitlint (Conventional Commits) on every commit
+├── scripts/                       # Repo checks, e.g. check-conflict-markers.sh
 ├── .nvmrc                         # Node 24
 ├── .env.example
 ├── AGENTS.md                      # Non-negotiable rules for AI coding agents
-├── BACKLOG.md                     # (planned) Open, scoped issues with tasks + acceptance criteria
-├── ISSUES.md                      # Scoped issues (move finished ones here as the record of done work)
-├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · LICENSE   # (planned) see §18
+├── BACKLOG.md                     # Open, scoped issues with tasks + acceptance criteria
+├── ISSUES.md                      # Record of done work (finished issues move here from BACKLOG.md)
+├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · LICENSE
 └── README.md
 ```
 
