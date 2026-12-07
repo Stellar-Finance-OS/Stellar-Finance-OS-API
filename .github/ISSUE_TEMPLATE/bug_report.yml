@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in finance-os-api doesn't work as documented.
+title: 'fix: '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security problems must not be reported here** — follow SECURITY.md instead.
+        Never paste secret keys (`S...`), seed phrases, tokens or `.env` contents into an issue.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - api (routes, auth, RBAC)
+        - indexer
+        - worker (jobs)
+        - matching
+        - stellar (tx build / verify, muxed, memos)
+        - trust (onboarding / badges)
+        - db (schema, migrations, seed)
+        - config / shared
+        - CI / tooling
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Commands, requests (with secrets removed) or a failing test.
+      placeholder: |
+        1. pnpm db:reset
+        2. curl -X POST localhost:3000/v1/...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or output
+      description: Redact tokens and addresses you don't want public.
+      render: shell
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: Output of `git rev-parse --short HEAD`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: 'Node 24.x, pnpm 12.x, Docker 27.x, Linux / macOS / Windows'
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and BACKLOG.md for this bug.
+          required: true
+        - label: This happens on testnet / local only (this project does not support mainnet yet).
+          required: true
