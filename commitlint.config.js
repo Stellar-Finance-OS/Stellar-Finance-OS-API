@@ -19,6 +19,8 @@ export default {
         'config',
         'github',
         'deps',
+        'adr',
+        'docs',
       ],
     ],
   },
