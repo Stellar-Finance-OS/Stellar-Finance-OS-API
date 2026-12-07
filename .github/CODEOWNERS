@@ -1,0 +1,33 @@
+# Code owners for security-sensitive paths. A review from an owner is required when branch
+# protection has "Require review from Code Owners" enabled.
+#
+# PLACEHOLDER: replace @Stellar-Finance-OS/maintainers with the real team or user handles.
+# Later rules override earlier ones for the same path.
+
+# Repository automation and policy
+/.github/                         @Stellar-Finance-OS/maintainers
+/AGENTS.md                        @Stellar-Finance-OS/maintainers
+/SECURITY.md                      @Stellar-Finance-OS/maintainers
+/LICENSE                          @Stellar-Finance-OS/maintainers
+
+# Transaction building, signed-XDR verification, muxed addresses, SEP-53
+/packages/stellar/                @Stellar-Finance-OS/maintainers
+
+# Payment matching and trust rules engines (must stay pure)
+/packages/matching/               @Stellar-Finance-OS/maintainers
+/packages/trust/                  @Stellar-Finance-OS/maintainers
+
+# Network selection, mainnet guard, asset issuers
+/packages/config/                 @Stellar-Finance-OS/maintainers
+
+# Schema, migrations and DB-level constraints
+/packages/db/prisma/              @Stellar-Finance-OS/maintainers
+
+# Authentication, sessions, RBAC and the secret-key guard
+/apps/api/src/auth/               @Stellar-Finance-OS/maintainers
+/apps/api/src/rbac/               @Stellar-Finance-OS/maintainers
+/apps/api/src/plugins/auth.ts     @Stellar-Finance-OS/maintainers
+/apps/api/src/plugins/secret-guard.ts @Stellar-Finance-OS/maintainers
+
+# Tenant-isolation test suite
+/apps/api/test/cross-org.test.ts  @Stellar-Finance-OS/maintainers
