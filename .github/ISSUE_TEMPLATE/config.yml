@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Stellar-Finance-OS/finance-os-api/security/advisories/new
+    about: Report privately. Never open a public issue for a security problem (see SECURITY.md).
+  - name: Contributing guide
+    url: https://github.com/Stellar-Finance-OS/finance-os-api/blob/main/CONTRIBUTING.md
+    about: How to set up, pick an issue, and open a pull request.
