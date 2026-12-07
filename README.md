@@ -1,7 +1,30 @@
-# Stellar Finance OS — Backend
+# Stellar Finance OS — API (`finance-os-api`)
 
-> Repo 2 of 3 · `finance-os-backend` · Node.js + TypeScript monorepo
-> Sibling repos: [`finance-os-web`](../finance-os-web) (frontend) · [`finance-os-contracts`](../finance-os-contracts) (Soroban)
+[![CI](https://github.com/Stellar-Finance-OS/finance-os-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Stellar-Finance-OS/finance-os-api/actions/workflows/ci.yml)
+![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
+![network: testnet only](https://img.shields.io/badge/network-testnet%20only-orange)
+![node 24](https://img.shields.io/badge/node-24-339933)
+
+**API, Stellar indexer and background jobs for Stellar Finance OS** — invoicing, payment matching,
+approvals, treasury reporting and the **Trust Ladder** (onboarding progress + on-chain payment
+reputation) for businesses that get paid in stablecoins on Stellar.
+
+> **Status: active development, testnet only, unaudited.** Auth, organizations, RBAC, the matching
+> engine and signed-transaction verification are done and tested. Invoice/vendor routes, the live
+> indexer stream and the Trust Ladder are in progress — see [§12](#12-build-order--status).
+
+- 🗂️ **Open work:** [`BACKLOG.md`](./BACKLOG.md) · **Done work:** [`ISSUES.md`](./ISSUES.md)
+- 🤝 **Contributing:** [`CONTRIBUTING.md`](./CONTRIBUTING.md) — start with [First 30 minutes](#first-30-minutes)
+- 🔒 **Security:** [`SECURITY.md`](./SECURITY.md) · 🤖 **AI agents:** [`AGENTS.md`](./AGENTS.md)
+- 📚 **Docs index:** [`docs/README.md`](./docs/README.md)
+
+**Part of a three-repo system:**
+
+| Repo | Role |
+|---|---|
+| **finance-os-api** (this repo) | API, indexer, worker, badge engine |
+| [finance-os-app](https://github.com/Stellar-Finance-OS/finance-os-app) | Dashboard, public pay page, public trust profiles |
+| [Stellar-Finance-OS-Contracts](https://github.com/Stellar-Finance-OS/Stellar-Finance-OS-Contracts) | Soroban contracts: `approval-vault`, `invoice-registry`, `reputation-registry` |
 
 **Stellar Finance OS** is a treasury and accounts-receivable/payable system for businesses that get
 paid and pay suppliers in stablecoins (e.g. USDC) on the [Stellar](https://stellar.org) network. It
@@ -40,7 +63,10 @@ the backend verifies the signed transaction is exactly what was approved before 
 14. [Configuration](#14-configuration)
 15. [Testing and quality gate](#15-testing-and-quality-gate)
 16. [Contributing](#16-contributing)
-17. [Roadmap and open questions](#17-roadmap-and-open-questions)
+17. [Trust Ladder — onboarding + payment reputation](#17-trust-ladder--onboarding--payment-reputation)
+18. [Repository standards](#18-repository-standards)
+19. [Roadmap and open questions](#19-roadmap-and-open-questions)
+20. [License](#20-license)
 
 ---
 
@@ -65,6 +91,10 @@ Stellar Finance OS fixes this with four ideas:
    transaction is checked field-by-field against what was approved.
 4. **Accounting-ready output.** Everything is multi-tenant, auditable, and exportable as CSV in
    columns accounting tools understand.
+5. **Trust you can verify (planned).** The **Trust Ladder** walks a new business through setup, then
+   turns its real, indexer-verified payment history into badges such as _On-Time Payer_ and
+   _Clean Books_. Earned badges are written to the `reputation-registry` Soroban contract, so a new
+   client or vendor can check a business's track record without trusting this server. See [§17](#17-trust-ladder--onboarding--payment-reputation).
 
 ### MVP scope
 
@@ -78,6 +108,8 @@ Stellar Finance OS fixes this with four ideas:
 | Treasury reporting | ✅ | Inflows, outflows, balances over time |
 | Reconciliation | ✅ | CSV export (QuickBooks/Xero-friendly columns) |
 | Payment monitoring | ✅ | Track pending, settled, and failed transactions |
+| Onboarding checklist | ⬜ planned | Derived from existing data; no new tables (§17) |
+| Payment reputation badges | ⬜ planned | Badge engine + public trust profile; on-chain attestation in Phase 2 (§17) |
 
 **Out of scope for MVP:** custody, fiat on/off-ramp (anchor integration is Phase 3), lending,
 payroll/mass payouts as a standalone product (the Stellar Disbursement Platform already covers this).
@@ -163,7 +195,7 @@ day/week/month, and reconciliation exports produce a CSV for a date range.
 
 ```
                          ┌──────────────────────┐
-  finance-os-web ───────►│  apps/api (Fastify)  │──── build unsigned XDR / verify / submit ───┐
+  finance-os-app ───────►│  apps/api (Fastify)  │──── build unsigned XDR / verify / submit ───┐
   (browser + wallet)     │  /v1, /docs,         │                                             │
         ▲                │  /openapi.json       │──── balances, sequence numbers ─────────┐   │
         │ OpenAPI client └──────────┬───────────┘                                         ▼   ▼
@@ -187,7 +219,7 @@ Three processes share one database:
 |---|---|---|
 | `apps/api` | HTTP API: auth, RBAC, CRUD, approvals, tx building/verification/submission, exports | Horizontally (stateless) |
 | `apps/indexer` | Streams payments from Stellar per treasury account; idempotent writes; cursor persistence; backfill CLI | One active instance (per network) |
-| `apps/worker` | BullMQ processors: `match-transaction`, `overdue-invoices`, `generate-report`, `send-email` | Horizontally |
+| `apps/worker` | BullMQ processors: `match-transaction`, `overdue-invoices`, `generate-report`, `send-email`; planned: `compute-badges`, `attest-badges` | Horizontally |
 
 Shared logic lives in `packages/*` so it can be unit-tested without I/O:
 
@@ -197,13 +229,15 @@ Shared logic lives in `packages/*` so it can be unit-tested without I/O:
   interface, so the data source can change without touching matching or the indexer.
 - `packages/config` validates every env var at startup and refuses to run on mainnet unless
   explicitly allowed.
+- `packages/trust` (planned) is **pure**, like matching — `(orgActivitySnapshot, rules) →
+  BadgeResult[]` — so every badge rule is table-tested without a database.
 
 ---
 
 ## 4. Monorepo layout
 
 ```
-finance-os-backend/
+finance-os-api/
 ├── apps/
 │   ├── api/                       # HTTP API (Fastify)
 │   │   ├── src/auth/              #   password hashing (argon2id), opaque session tokens
@@ -219,15 +253,21 @@ finance-os-backend/
 │   ├── stellar/                   # Muxed addresses, assets, memos, Horizon client + normalisation,
 │   │                              #   PaymentSource, unsigned tx builder, signed-XDR verifier, SEP-53
 │   ├── matching/                  # Pure payment → invoice matching engine (no I/O)
+│   ├── trust/                     # (planned) Pure onboarding + badge rules engine (no I/O)
 │   ├── shared/                    # Zod schemas, enums, AppError, money/decimal utils, secret detection
 │   └── config/                    # Env loading + validation, network config, assets, mainnet guard
-├── .github/workflows/ci.yml       # format:check, lint, typecheck, test on every push/PR
+├── docs/                          # (planned) docs index, ADRs, security notes, badge rules
+├── .github/
+│   ├── workflows/ci.yml           # format:check, lint, typecheck, test on every push/PR
+│   └── …                          # (planned) templates, CODEOWNERS, CodeQL, merge guards — see §18
 ├── docker-compose.yml             # Postgres 17 + Redis 7 for local dev
 ├── turbo.json · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.js · vitest.config.ts
 ├── .nvmrc                         # Node 24
 ├── .env.example
 ├── AGENTS.md                      # Non-negotiable rules for AI coding agents
-├── ISSUES.md                      # Scoped open issues to reach MVP
+├── BACKLOG.md                     # (planned) Open, scoped issues with tasks + acceptance criteria
+├── ISSUES.md                      # Scoped issues (move finished ones here as the record of done work)
+├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · LICENSE   # (planned) see §18
 └── README.md
 ```
 
@@ -268,7 +308,9 @@ User ─┬─ Session (tokenHash only)
                        ├─ ApprovalPolicy ── ApprovalPolicyApprover (Member)
                        ├─ Transaction (on-chain payment, in or out)
                        ├─ PaymentMatch (Transaction ↔ Invoice | PaymentRequest)
-                       └─ Export (generated reconciliation file)
+                       ├─ Export (generated reconciliation file)
+                       ├─ TrustProfile (planned: public opt-in, slug, on-chain subject address)
+                       └─ Badge (planned: earned badges, evidence hash, on-chain attestation tx)
 ```
 
 ### Key entities
@@ -315,6 +357,13 @@ CHECK constraint), `amount`, `method (muxed|memo|contract_event|manual)`, `confi
 `matchedByMemberId?`.
 
 **Export**: `type`, `format`, `from`/`to`, `status (pending|ready|failed)`, `fileKey`, `rowCount`.
+
+**TrustProfile** _(planned)_: one per org — `slug` (unique, for `/t/:slug`), `isPublic` (default
+`false`), `subjectAddress` (the treasury `G...` address badges are attested to on-chain).
+
+**Badge** _(planned)_: `organizationId`, `badge (on_time_payer|verified_payee|clean_books|volume_tier)`,
+`level` (1–3), `status (active|expired|revoked)`, `earnedAt`, `expiresAt`, `evidenceHash` (SHA-256 of
+the evidence snapshot kept server-side), `attestationTxHash?`. Unique per `(organization, badge)`.
 
 ### Database-level guarantees
 
@@ -370,13 +419,6 @@ type MatchResult =
 
 Watches every `TreasuryAccount` and records payments.
 
-- **Source:** Horizon payments streaming per account (`/accounts/{id}/payments`), resuming from the persisted `indexerCursor`.
-- Captures payments, path payments, claimable-balance claims, and account merges.
-- Writes `Transaction` rows idempotently (upsert on `txHash + operationIndex`), then enqueues a `match-transaction` job.
-- On restart, resumes from the cursor — no gaps, no duplicates.
-- Backfill command: `pnpm --filter @finance-os/indexer backfill --account G... --from <cursor|ledger>` (pages through history via the same idempotent persist path; `ledger:<n>` is supported).
-
-> ⚠️ Verify before committing to a data source: the Stellar ecosystem is shifting from Horizon toward Stellar RPC. Stellar RPC only retains recent history (a limited window — check current docs), so it is unsuitable for long backfills on its own. The `packages/stellar` interface should hide which source is used, so you can switch to RPC events or a third-party indexer later without touching matching logic.
 - **Source:** Horizon `/accounts/{id}/payments` joined with transactions (so memos are available),
   wrapped by `HorizonPaymentSource` in `packages/stellar`. It normalises payments, path payments,
   claimable-balance claims and account merges into a source-independent `ObservedPayment`.
@@ -478,6 +520,12 @@ POST   /orgs/:orgId/transactions/:id/match              # manual match
 GET    /orgs/:orgId/reports/treasury?from=&to=
 POST   /orgs/:orgId/exports  { format: "csv", type: "reconciliation", from, to }
 GET    /orgs/:orgId/exports/:id/download
+
+# Trust Ladder (§17)
+GET    /orgs/:orgId/onboarding                          # checklist steps + done/total
+GET    /orgs/:orgId/badges                              # earned badges + progress to next level
+GET    /orgs/:orgId/trust-profile | PATCH               # public opt-in, slug
+GET    /public/trust/:slug                              # unauthenticated public profile (opt-in only)
 ```
 
 ### Example
@@ -507,25 +555,11 @@ curl -s localhost:3000/v1/orgs/$ORG/treasury-accounts -H "authorization: Bearer 
 | Float rounding on money | `Decimal(38,7)` in DB, decimal strings in API; floats on amounts are treated as bugs |
 | Accidental mainnet use | Mainnet requires `STELLAR_NETWORK=mainnet` **and** `ALLOW_MAINNET=true`; asset issuers keyed by network |
 | Indexer duplicates | Unique `(txHash, operationIndex)` + upserts |
+| Badge farming / private data leaking via badges | See [§17 Anti-gaming and privacy](#anti-gaming-and-privacy) |
 
 Known gaps (CORS, rate limiting, readiness checks) are tracked in [ISSUES.md #10](./ISSUES.md#10-production-hardening-cors-rate-limiting-readiness-session-cleanup).
+To report a vulnerability privately, follow [`SECURITY.md`](./SECURITY.md) — never open a public issue.
 
-```bash
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/finance_os
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=change-me                        # required (min 8 chars); sessions currently use opaque tokens
-STELLAR_NETWORK=testnet                     # testnet | mainnet
-HORIZON_URL=https://horizon-testnet.stellar.org
-STELLAR_RPC_URL=https://soroban-testnet.stellar.org
-USDC_ISSUER=                                # set per network — see note below
-CONTRACT_DEPLOYMENTS_PATH=./deployments/testnet.json   # copied from contracts repo (Phase 2)
-WEB_APP_URL=http://localhost:5173
-API_PORT=3000
-INDEXER_POLL_INTERVAL_MS=30000
-LOG_LEVEL=info
-ALLOW_MAINNET=false                         # mainnet refuses to start unless this is "true"
-SEED_TREASURY_ADDRESS=                      # optional testnet G-address for `pnpm db:seed`
-```
 ---
 
 ## 12. Build order & status
@@ -541,12 +575,15 @@ Status: ✅ done · 🟡 partly done · ⬜ not started
 | 5 | Clients, invoices, vendors CRUD + OpenAPI | `/openapi.json` validates | 🟡 treasury accounts done; clients, invoices, vendors to do ([#4](./ISSUES.md#4-clients-and-vendors-crud-routes), [#5](./ISSUES.md#5-invoice-lifecycle-routes--public-payment-page)) |
 | 6 | `packages/stellar`: muxed address derivation, asset config, payment tx builder | Unit tests round-trip muxed IDs | ✅ (also memos, Horizon normalisation, signed-XDR verification, SEP-53) |
 | 7 | `packages/matching` engine | Table-driven tests for every case in §7 | ✅ pure engine + table-driven tests |
-| 7 | `packages/matching` engine | Table-driven tests for every case in §7 | ✅ |
 | 8 | `apps/indexer` with cursor persistence | Testnet payment appears as a Transaction within seconds | 🟡 `PaymentSource` + backfill CLI args; streaming not wired ([#2](./ISSUES.md#2-wire-the-indexer-stream-payments-with-cursor-persistence-and-backfill)) |
 | 9 | `apps/worker`: match job, overdue job | Pay invoice on testnet → status `paid` | ✅ `match-transaction` (idempotent, row-locked) + `overdue-invoices` scheduler; settlement of payment requests pending ([#7](./ISSUES.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
 | 10 | Payment requests + approvals + build-tx + submit with XDR verification | Tampered XDR is rejected in tests | 🟡 `verifySignedPayment` done; routes to do ([#6](./ISSUES.md#6-approval-policies-and-payment-request-approval-workflow), [#7](./ISSUES.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
 | 11 | Dashboard + treasury report endpoints | Numbers match seeded data | ⬜ ([#8](./ISSUES.md#8-transactions-api-manual-matching-dashboard-and-treasury-report)) |
 | 12 | CSV reconciliation export | Opens cleanly in Excel/Sheets | ⬜ ([#9](./ISSUES.md#9-csv-reconciliation-export)) |
+| 13 | Onboarding endpoint (`GET /onboarding`) derived from existing tables | Seeded demo org shows correct done/total | ⬜ |
+| 14 | `packages/trust` badge rules + `TrustProfile`/`Badge` schema + `compute-badges` job | Table tests for every rule, incl. self-dealing cases | ⬜ |
+| 15 | Trust profile routes + public `/public/trust/:slug` | Private profiles return 404; cross-org tests cover new routes | ⬜ |
+| 16 | `attest-badges` job writing to `reputation-registry` (testnet) | Earned badge appears on-chain with matching evidence hash | ⬜ needs contracts repo |
 
 ---
 
@@ -643,43 +680,134 @@ typecheck and test on every push and PR.
 
 ## 16. Contributing
 
-| # | Task | Done when | Status |
-|---|---|---|---|
-| 1 | Scaffold monorepo: pnpm, turbo, tsconfig, eslint, vitest, docker-compose | `pnpm dev` starts empty apps | ✅ |
-| 2 | `packages/config` + `packages/shared` (env, enums, money utils) | Unit tests for decimal math pass | ✅ |
-| 3 | `packages/db`: Prisma schema from §4, migrations, seed | `pnpm db:seed` creates demo org | ✅ |
-| 4 | `apps/api`: auth + orgs + members + RBAC middleware | Cross-org access tests pass | ✅ |
-| 5 | Clients, invoices, vendors CRUD + OpenAPI | `/openapi.json` validates | 🟡 treasury accounts done; clients, invoices, vendors to do |
-| 6 | `packages/stellar`: muxed address derivation, asset config, payment tx builder | Unit tests round-trip muxed IDs | ✅ (also memos, Horizon normalization, signed-XDR verification) |
-| 7 | `packages/matching` engine | Table-driven tests for every case in §5 | ⬜ types only |
-| 8 | `apps/indexer` with cursor persistence | Testnet payment appears as a Transaction within seconds | ✅ Supervisor streams every TreasuryAccount with cursor persistence, backoff restart and backfill (manual testnet check pending) |
-| 9 | `apps/worker`: match job, overdue job | End-to-end: pay invoice on testnet → status `paid` | ⬜ queue names only |
-| 10 | Payment requests + approvals + build-tx + submit with XDR verification | Tampered XDR is rejected in tests | 🟡 `verifySignedPayment` done and tested; routes to do |
-| 11 | Dashboard + treasury report endpoints | Numbers match seeded data | ⬜ |
-| 12 | CSV reconciliation export | Opens cleanly in Excel/Sheets | ⬜ |
-1. Read [`AGENTS.md`](./AGENTS.md) — its rules apply to humans too:
-   no secret keys, no floats on amounts, every query org-scoped, `packages/matching` stays pure,
+This repo takes part in the **Stellar Wave** program on Drips: issues labelled `Stellar Wave` are
+open for contributors during each Wave. Full guide: [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
+### First 30 minutes
+
+1. Read this README, then [`AGENTS.md`](./AGENTS.md) — its rules apply to humans too: no secret keys,
+   no floats on amounts, every query org-scoped, `packages/matching` and `packages/trust` stay pure,
    Zod schemas on every route, idempotent indexer writes, testnet only.
-2. Pick an issue from [`ISSUES.md`](./ISSUES.md). Each has tasks and acceptance criteria.
-3. Branch from `main`, keep the change to one issue, and include tests.
-4. Run `pnpm check` before pushing.
+2. Run the project locally ([§13](#13-getting-started)) and make `pnpm check` pass before changing anything.
+3. Pick **one** issue from [`BACKLOG.md`](./BACKLOG.md) (or a `good first issue` on GitHub). Each issue
+   lists the files involved, tasks and acceptance criteria. Comment on it before starting.
+
+### Branches, commits and PRs
+
+- **Branch names:** `feat/<issue>-short-name`, `fix/<issue>-short-name`, `docs/…`, `test/…`, `chore/…`
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org) — `feat(api): add invoice send route`
+- **One issue per PR**, with tests. Fill in the PR template: linked issue (`Closes #…`), summary,
+  the commands you ran and their results.
+- New org-scoped route? Add it to `apps/api/test/cross-org.test.ts`.
+- Run `pnpm check` before pushing. Maintainers merge only when CI is green.
 
 ### Prompt template for AI-assisted tasks
 
 ```
-You are working in finance-os-backend. Read README.md and AGENTS.md first.
-Task: <issue # and title from ISSUES.md>.
+You are working in finance-os-api. Read README.md and AGENTS.md first.
+Task: <issue # and title from BACKLOG.md>.
 Constraints: follow AGENTS.md rules. Don't modify unrelated packages.
 Deliver: code + tests. Then list any assumptions you made.
 ```
 
 ---
 
-## 17. Roadmap and open questions
+## 17. Trust Ladder — onboarding + payment reputation
 
-- **Phase 1 (MVP):** everything above, testnet, CSV export, 3 pilot businesses.
-- **Phase 2:** on-chain approvals and invoice registry via `finance-os-contracts`; contract events as
-  a match source.
+> **Status: planned.** Nothing in this section is implemented yet. Thresholds below are starting
+> values to be tuned with pilot data, and live in config — not hard-coded.
+
+The Trust Ladder combines two things into one progression:
+
+```
+Level 0 ──► Level 1: Set up ──► Level 2: Active ──► Level 3: Trusted
+            (onboarding         (first reputation    (two or more reputation
+             checklist done)     badge earned)        badges at level ≥ 2)
+```
+
+### Level 1 — Onboarding checklist (private, off-chain)
+
+Every step is **derived from data the backend already stores** — no new tables, no self-reported
+ticks. `GET /orgs/:orgId/onboarding` returns each step and `done / total`.
+
+| Step | Done when |
+|---|---|
+| Connect a treasury account | A `TreasuryAccount` exists (wallet ownership via SEP-53 once those routes ship) |
+| Invite your team | The org has ≥ 2 `Member`s |
+| Secure your treasury | An `ApprovalPolicy` exists with ≥ 2 approvers |
+| Send your first invoice | An `Invoice` has left `draft` |
+| Receive your first payment | A `PaymentMatch` links a `Transaction` to an `Invoice` |
+| Close your first month | An `Export` of type `reconciliation` has status `ready` |
+
+### Levels 2–3 — Reputation badges (earned, then attested on-chain)
+
+Computed by the pure `packages/trust` engine in the `compute-badges` worker job (daily, and after
+each export). Badges **expire** and are recomputed over a rolling window, so reputation has to be kept.
+
+| Badge | Earned from (verified data only) | Levels |
+|---|---|---|
+| ⏱️ **On-Time Payer** | Invoices issued **by other organizations on the platform** to this org, paid from this org's registered treasury accounts on or before `dueDate` (rolling 12 months). Measured by the *payee's* indexer, so the payer can't self-report it. | ≥ 90 % on time across 5 / 15 / 40 invoices from ≥ 3 / 5 / 10 distinct orgs |
+| ✔️ **Verified Payee** | Matched incoming invoice payments from distinct sender addresses that aren't this org's own treasury accounts | 5 / 20 / 50 distinct payers |
+| 📅 **Clean Books** | Consecutive calendar months with a `ready` reconciliation export covering the whole month and no incoming transaction left unmatched for more than 14 days | 3 / 6 / 12-month streak |
+| 📈 **Volume Tier** | Rolling 12-month matched inflow, published **only as a tier**, never an amount | Bronze / Silver / Gold (thresholds set in config) |
+
+> **Known limitation:** _On-Time Payer_ only counts invoices from other businesses on the platform,
+> so it grows with the network. `PaymentRequest` has no due date today; adding a vendor-bill due date
+> would let it count outgoing bills too, but a self-entered due date is easy to game, so that would
+> be a weaker signal.
+
+### Public trust profile
+
+Off by default. When an org turns it on (`PATCH /trust-profile { isPublic: true }`), anyone can open
+`GET /public/trust/:slug` — and the web app's `/t/:slug` page — to see the business name, level and
+active badges with links to their on-chain attestations. **Private profiles return 404**, the same
+as a missing slug.
+
+### On-chain attestation (Phase 2)
+
+The `attest-badges` job writes each earned badge to the `reputation-registry` contract
+([contracts repo](https://github.com/Stellar-Finance-OS/Stellar-Finance-OS-Contracts)) against the
+profile's `subjectAddress`, storing only `badge`, `level`, `expires_at` and `evidence_hash`. Anyone can
+read and verify a badge from the chain; nobody but the registered issuer can write one.
+
+### Anti-gaming and privacy
+
+| Risk | Mitigation |
+|---|---|
+| Paying yourself between your own wallets | Counterparties that are this org's own treasury accounts never count; only **distinct** counterparties count |
+| Many tiny fake payments | Minimum amount per counted payment (config) |
+| Brand-new orgs farming badges | Org must be ≥ 30 days old; badges expire and are recomputed |
+| Two colluding orgs invoicing each other | Not fully preventable. Mitigated by distinct-org minimums; flagged as an open problem |
+| Leaking business data | Nothing but badge id, level, expiry and a hash goes on-chain. Amounts, counterparties and invoice details stay private |
+| Trusting the issuer | Badge rules are published in [`docs/trust-badges.md`](./docs/trust-badges.md) (planned) so anyone can see how each badge is earned |
+
+---
+
+## 18. Repository standards
+
+What a contributor can rely on in this repo. ✅ in place · ⬜ to add.
+
+| Item | Status |
+|---|---|
+| CI: format, lint, typecheck, test on every push/PR (`ci.yml`) | ✅ |
+| `LICENSE` (Apache-2.0) and `"license"` field in `package.json` | ⬜ currently `UNLICENSED` |
+| `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | ⬜ |
+| Issue templates (bug, feature) and PR template | ⬜ |
+| `CODEOWNERS` for `.github/`, `packages/stellar`, `packages/matching`, `packages/trust` | ⬜ |
+| Merge guards: reject conflict markers and duplicate declarations | ⬜ |
+| CodeQL and Dependabot | ⬜ |
+| Husky + commitlint (Conventional Commits) | ⬜ |
+| `BACKLOG.md` (open) / `ISSUES.md` (done) split | ⬜ |
+| `docs/` index, ADRs, security notes | ⬜ |
+
+---
+
+## 19. Roadmap and open questions
+
+- **Phase 1 (MVP):** everything in §1–§16, testnet, CSV export, 3 pilot businesses; onboarding
+  checklist and off-chain badges (§17).
+- **Phase 2:** on-chain approvals and invoice registry via the contracts repo; contract events as a
+  match source; badge attestation to `reputation-registry`; public trust profiles.
 - **Phase 3:** anchor integration for local fiat payouts (SEP-24/SEP-31 — confirm which anchors
   support NGN corridors at the time), QuickBooks/Xero sync, reporting-currency conversion (FX source TBD).
 
@@ -689,3 +817,11 @@ Deliver: code + tests. Then list any assumptions you made.
 - Which accounting tools do pilot businesses actually use? (answer from customer interviews before
   building integrations)
 - Horizon long-term vs RPC + indexer service — revisit before mainnet.
+- Badge thresholds: tune with pilot data before badges go on-chain.
+- Should a self-hosted instance be allowed to issue badges, or only the hosted issuer?
+
+---
+
+## 20. License
+
+Apache-2.0 — see [`LICENSE`](./LICENSE).
