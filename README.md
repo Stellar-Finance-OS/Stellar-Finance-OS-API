@@ -9,9 +9,10 @@
 approvals, treasury reporting and the **Trust Ladder** (onboarding progress + on-chain payment
 reputation) for businesses that get paid in stablecoins on Stellar.
 
-> **Status: active development, testnet only, unaudited.** Auth, organizations, RBAC, the matching
-> engine and signed-transaction verification are done and tested. Invoice/vendor routes, the live
-> indexer stream and the Trust Ladder are in progress — see [§12](#12-build-order--status).
+> **Status: active development, testnet only, unaudited.** Auth, organizations, RBAC, clients,
+> vendors, invoices with the public payment page, the indexer stream, the matching engine and its
+> worker jobs, and signed-transaction verification are done and tested. Payment-request approvals,
+> reporting, exports and the Trust Ladder are in progress — see [§12](#12-build-order--status).
 
 - 🗂️ **Open work:** [`BACKLOG.md`](./BACKLOG.md) · **Done work:** [`ISSUES.md`](./ISSUES.md)
 - 🤝 **Contributing:** [`CONTRIBUTING.md`](./CONTRIBUTING.md) — start with [First 30 minutes](#first-30-minutes)
@@ -243,7 +244,7 @@ finance-os-api/
 │   │   ├── src/auth/              #   password hashing (argon2id), opaque session tokens
 │   │   ├── src/plugins/           #   auth, RBAC guard, error handler, secret guard, OpenAPI, prisma, stellar
 │   │   ├── src/rbac/              #   role → permission matrix, member management rules
-│   │   ├── src/routes/            #   auth, orgs, members, treasury-accounts (more per §12)
+│   │   ├── src/routes/            #   auth, orgs, members, treasury-accounts, clients, vendors, invoices, public
 │   │   ├── src/lib/               #   pagination, serialisation, asset helpers
 │   │   └── test/                  #   integration tests (Testcontainers) incl. cross-org access
 │   ├── indexer/                   # Long-running Stellar watcher + backfill CLI
@@ -505,6 +506,9 @@ GET    /v1/orgs/:orgId
 PATCH  /v1/orgs/:orgId
 CRUD   /v1/orgs/:orgId/members
 CRUD   /v1/orgs/:orgId/treasury-accounts
+CRUD   /v1/orgs/:orgId/clients | /vendors | /invoices
+POST   /v1/orgs/:orgId/invoices/:id/send | /void
+GET    /v1/public/invoices/:publicToken                 # unauthenticated payment page data
 ```
 
 ### Planned (tracked in [BACKLOG.md](./BACKLOG.md))
@@ -512,9 +516,7 @@ CRUD   /v1/orgs/:orgId/treasury-accounts
 ```
 POST   /auth/wallet/challenge | /auth/wallet/verify     # link a wallet (SEP-53)
 GET    /orgs/:orgId/dashboard
-CRUD   /orgs/:orgId/clients | /vendors | /invoices | /payment-requests | /approval-policies
-POST   /orgs/:orgId/invoices/:id/send | /void
-GET    /public/invoices/:publicToken                    # unauthenticated payment page data
+CRUD   /orgs/:orgId/payment-requests | /approval-policies
 POST   /orgs/:orgId/payment-requests/:id/approve | /reject
 POST   /orgs/:orgId/payment-requests/:id/build-tx       # returns unsigned XDR
 POST   /orgs/:orgId/payment-requests/:id/submit         # accepts signed XDR
@@ -575,10 +577,10 @@ Status: ✅ done · 🟡 partly done · ⬜ not started
 | 2 | `packages/config` + `packages/shared` (env, enums, money utils) | Unit tests for decimal math pass | ✅ |
 | 3 | `packages/db`: Prisma schema from §6, migrations, seed | `pnpm db:seed` creates demo org | ✅ |
 | 4 | `apps/api`: auth + orgs + members + RBAC middleware | Cross-org access tests pass | ✅ |
-| 5 | Clients, invoices, vendors CRUD + OpenAPI | `/openapi.json` validates | 🟡 treasury accounts done; clients, invoices, vendors to do ([#4](./ISSUES.md#4-clients-and-vendors-crud-routes), [#5](./ISSUES.md#5-invoice-lifecycle-routes--public-payment-page)) |
+| 5 | Clients, invoices, vendors CRUD + OpenAPI | `/openapi.json` validates | ✅ treasury accounts, clients, vendors, invoices (send/void) and the public payment page ([#4](./ISSUES.md#4-clients-and-vendors-crud-routes), [#5](./ISSUES.md#5-invoice-lifecycle-routes--public-payment-page)) |
 | 6 | `packages/stellar`: muxed address derivation, asset config, payment tx builder | Unit tests round-trip muxed IDs | ✅ (also memos, Horizon normalisation, signed-XDR verification, SEP-53) |
 | 7 | `packages/matching` engine | Table-driven tests for every case in §7 | ✅ pure engine + table-driven tests |
-| 8 | `apps/indexer` with cursor persistence | Testnet payment appears as a Transaction within seconds | 🟡 `PaymentSource` + backfill CLI args; streaming not wired ([#2](./ISSUES.md#2-wire-the-indexer-stream-payments-with-cursor-persistence-and-backfill)) |
+| 8 | `apps/indexer` with cursor persistence | Testnet payment appears as a Transaction within seconds | ✅ one stream per treasury account with cursor persistence, idempotent writes and the backfill CLI ([#2](./ISSUES.md#2-wire-the-indexer-stream-payments-with-cursor-persistence-and-backfill)) |
 | 9 | `apps/worker`: match job, overdue job | Pay invoice on testnet → status `paid` | ✅ `match-transaction` (idempotent, row-locked) + `overdue-invoices` scheduler; settlement of payment requests pending ([#7](./BACKLOG.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
 | 10 | Payment requests + approvals + build-tx + submit with XDR verification | Tampered XDR is rejected in tests | 🟡 `verifySignedPayment` done; routes to do ([#6](./BACKLOG.md#6-approval-policies-and-payment-request-approval-workflow), [#7](./BACKLOG.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
 | 11 | Dashboard + treasury report endpoints | Numbers match seeded data | ⬜ ([#8](./BACKLOG.md#8-transactions-api-manual-matching-dashboard-and-treasury-report)) |
