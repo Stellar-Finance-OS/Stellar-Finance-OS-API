@@ -1,6 +1,7 @@
 {
   "name": "@finance-os/db",
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "Prisma schema, migrations, seed, typed client",
   "type": "module",

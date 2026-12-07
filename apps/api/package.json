@@ -1,6 +1,7 @@
 {
   "name": "@finance-os/api",
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "HTTP API (Fastify): auth, CRUD, approvals, tx building, exports",
   "type": "module",
