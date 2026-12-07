@@ -15,3 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/check-conflict-markers.sh
+
+  markdown-links:
+    name: Relative Markdown links resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/check-markdown-links.mjs
