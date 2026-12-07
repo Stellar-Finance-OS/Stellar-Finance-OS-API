@@ -665,7 +665,7 @@ alone is not enough — `ALLOW_MAINNET=true` must also be set (AGENTS.md rule 8)
 ## 15. Testing and quality gate
 
 ```bash
-pnpm check    # format:check + lint + typecheck + test (what CI runs)
+pnpm check    # conflict markers + Markdown links + format:check + lint + typecheck + test
 pnpm format   # fix formatting with Prettier
 pnpm test     # tests only
 ```
@@ -677,9 +677,12 @@ pnpm test     # tests only
 - **Cross-org tests** (`apps/api/test/cross-org.test.ts`) assert every org route refuses callers from
   another org. Every new org route must be added there.
 - **OpenAPI test** ensures the generated document is valid.
+- **Repo checks:** `pnpm check:conflicts` rejects leftover merge-conflict markers and
+  `pnpm check:links` verifies every relative Markdown link and `#anchor` resolves.
 
 CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, then format:check, lint,
-typecheck and test on every push and PR.
+typecheck and test on every push and PR. `merge-guard.yml` runs the conflict-marker and link
+checks, and `codeql.yml` runs CodeQL security analysis.
 
 ---
 

@@ -51,7 +51,7 @@ to claim it before you start, so two people don't build the same thing.
 | ------------------------------------- | ---------------------------------------------------- |
 | `pnpm dev`                            | Run api, indexer and worker with Turborepo           |
 | `pnpm --filter @finance-os/api dev`   | Run one app                                          |
-| `pnpm check`                          | format:check + lint + typecheck + test (same as CI)  |
+| `pnpm check`                          | Conflict markers, Markdown links, format, lint, typecheck, test (same as CI) |
 | `pnpm test`                           | Tests only                                           |
 | `pnpm format`                         | Fix formatting with Prettier                         |
 | `pnpm db:reset`                       | Drop, re-migrate and re-seed the local database      |
