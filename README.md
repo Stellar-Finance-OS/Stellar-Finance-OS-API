@@ -504,7 +504,7 @@ CRUD   /v1/orgs/:orgId/members
 CRUD   /v1/orgs/:orgId/treasury-accounts
 ```
 
-### Planned (tracked in [ISSUES.md](./ISSUES.md))
+### Planned (tracked in [BACKLOG.md](./BACKLOG.md))
 
 ```
 POST   /auth/wallet/challenge | /auth/wallet/verify     # link a wallet (SEP-53)
@@ -557,7 +557,7 @@ curl -s localhost:3000/v1/orgs/$ORG/treasury-accounts -H "authorization: Bearer 
 | Indexer duplicates | Unique `(txHash, operationIndex)` + upserts |
 | Badge farming / private data leaking via badges | See [§17 Anti-gaming and privacy](#anti-gaming-and-privacy) |
 
-Known gaps (CORS, rate limiting, readiness checks) are tracked in [ISSUES.md #10](./ISSUES.md#10-production-hardening-cors-rate-limiting-readiness-session-cleanup).
+Known gaps (CORS, rate limiting, readiness checks) are tracked in [BACKLOG.md #10](./BACKLOG.md#10-production-hardening-cors-rate-limiting-readiness-session-cleanup).
 To report a vulnerability privately, follow [`SECURITY.md`](./SECURITY.md) — never open a public issue.
 
 ---
@@ -576,10 +576,10 @@ Status: ✅ done · 🟡 partly done · ⬜ not started
 | 6 | `packages/stellar`: muxed address derivation, asset config, payment tx builder | Unit tests round-trip muxed IDs | ✅ (also memos, Horizon normalisation, signed-XDR verification, SEP-53) |
 | 7 | `packages/matching` engine | Table-driven tests for every case in §7 | ✅ pure engine + table-driven tests |
 | 8 | `apps/indexer` with cursor persistence | Testnet payment appears as a Transaction within seconds | 🟡 `PaymentSource` + backfill CLI args; streaming not wired ([#2](./ISSUES.md#2-wire-the-indexer-stream-payments-with-cursor-persistence-and-backfill)) |
-| 9 | `apps/worker`: match job, overdue job | Pay invoice on testnet → status `paid` | ✅ `match-transaction` (idempotent, row-locked) + `overdue-invoices` scheduler; settlement of payment requests pending ([#7](./ISSUES.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
-| 10 | Payment requests + approvals + build-tx + submit with XDR verification | Tampered XDR is rejected in tests | 🟡 `verifySignedPayment` done; routes to do ([#6](./ISSUES.md#6-approval-policies-and-payment-request-approval-workflow), [#7](./ISSUES.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
-| 11 | Dashboard + treasury report endpoints | Numbers match seeded data | ⬜ ([#8](./ISSUES.md#8-transactions-api-manual-matching-dashboard-and-treasury-report)) |
-| 12 | CSV reconciliation export | Opens cleanly in Excel/Sheets | ⬜ ([#9](./ISSUES.md#9-csv-reconciliation-export)) |
+| 9 | `apps/worker`: match job, overdue job | Pay invoice on testnet → status `paid` | ✅ `match-transaction` (idempotent, row-locked) + `overdue-invoices` scheduler; settlement of payment requests pending ([#7](./BACKLOG.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
+| 10 | Payment requests + approvals + build-tx + submit with XDR verification | Tampered XDR is rejected in tests | 🟡 `verifySignedPayment` done; routes to do ([#6](./BACKLOG.md#6-approval-policies-and-payment-request-approval-workflow), [#7](./BACKLOG.md#7-build-unsigned-xdr-verify-signed-xdr-submit-and-settle-payment-requests)) |
+| 11 | Dashboard + treasury report endpoints | Numbers match seeded data | ⬜ ([#8](./BACKLOG.md#8-transactions-api-manual-matching-dashboard-and-treasury-report)) |
+| 12 | CSV reconciliation export | Opens cleanly in Excel/Sheets | ⬜ ([#9](./BACKLOG.md#9-csv-reconciliation-export)) |
 | 13 | Onboarding endpoint (`GET /onboarding`) derived from existing tables | Seeded demo org shows correct done/total | ⬜ |
 | 14 | `packages/trust` badge rules + `TrustProfile`/`Badge` schema + `compute-badges` job | Table tests for every rule, incl. self-dealing cases | ⬜ |
 | 15 | Trust profile routes + public `/public/trust/:slug` | Private profiles return 404; cross-org tests cover new routes | ⬜ |
@@ -635,7 +635,7 @@ an invalid value stops the process with a clear error.
 |---|---|---|---|
 | `DATABASE_URL` | ✓ | — | PostgreSQL connection string |
 | `REDIS_URL` | ✓ | — | Redis for BullMQ |
-| `JWT_SECRET` | ✓ | — | Min 8 chars. Currently unused — sessions are opaque tokens (see ISSUES.md #10) |
+| `JWT_SECRET` | ✓ | — | Min 8 chars. Currently unused — sessions are opaque tokens (see BACKLOG.md #10) |
 | `STELLAR_NETWORK` | | `testnet` | `testnet` or `mainnet` |
 | `HORIZON_URL` | ✓ | — | e.g. `https://horizon-testnet.stellar.org` |
 | `STELLAR_RPC_URL` | ✓ | — | e.g. `https://soroban-testnet.stellar.org` |
