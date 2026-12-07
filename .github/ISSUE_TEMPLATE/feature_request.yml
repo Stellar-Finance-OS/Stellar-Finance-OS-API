@@ -1,0 +1,59 @@
+name: Feature request
+description: Propose new behaviour or an improvement for finance-os-api.
+title: 'feat: '
+labels: ['enhancement', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check README §12 (build order) and BACKLOG.md first — the feature may already be planned.
+        Proposals must respect AGENTS.md: non-custodial, no floats on amounts, org-scoped data, testnet only.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - api (routes, auth, RBAC)
+        - indexer
+        - worker (jobs)
+        - matching
+        - stellar (tx build / verify, muxed, memos)
+        - trust (onboarding / badges)
+        - db (schema, migrations, seed)
+        - config / shared
+        - CI / tooling
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who needs this and why? What can't they do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Routes, schema changes, jobs or package APIs you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we know it's done? Prefer testable statements.
+      placeholder: |
+        - [ ] GET /v1/orgs/:orgId/... returns ...
+        - [ ] Caller from another org gets 404 (cross-org test)
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to implement this myself.
