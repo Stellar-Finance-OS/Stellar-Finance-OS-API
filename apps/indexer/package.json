@@ -18,12 +18,12 @@
     "@finance-os/db": "workspace:*",
     "@finance-os/shared": "workspace:*",
     "@finance-os/stellar": "workspace:*",
-    "bullmq": "^6.7.2",
-    "ioredis": "^6.0.0",
+    "bullmq": "^6.7.12",
+    "ioredis": "^6.1.1",
     "pino": "^10.4.0"
   },
   "devDependencies": {
-    "@stellar/stellar-sdk": "^17.4.0",
+    "@stellar/stellar-sdk": "^17.5.0",
     "@testcontainers/postgresql": "12.2.1",
     "pino-pretty": "^13.2.0",
     "testcontainers": "12.2.1"

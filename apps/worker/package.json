@@ -17,8 +17,8 @@
     "@finance-os/db": "workspace:*",
     "@finance-os/matching": "workspace:*",
     "@finance-os/shared": "workspace:*",
-    "bullmq": "^6.7.2",
-    "ioredis": "^6.0.0",
+    "bullmq": "^6.7.12",
+    "ioredis": "^6.1.1",
     "pino": "^10.4.0"
   },
   "devDependencies": {
