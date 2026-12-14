@@ -24,8 +24,8 @@
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "^17.4.0",
-    "@testcontainers/postgresql": "12.2.1",
+    "@testcontainers/postgresql": "12.2.2",
     "pino-pretty": "^13.2.0",
-    "testcontainers": "12.2.1"
+    "testcontainers": "12.2.2"
   }
 }
